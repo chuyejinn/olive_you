@@ -29,7 +29,7 @@ def _run_with_mock(label, mock_name, module_name, function_name, *args, statuses
     return result
 
 
-def run_pipeline(csv, image, location):
+def run_pipeline_details(csv, image, location):
     # 팀 함수가 API 키를 사용할 수 있게 프로젝트의 .env를 먼저 읽습니다.
     load_dotenv(PROJECT_DIR / ".env", encoding="utf-8-sig")
 
@@ -73,5 +73,20 @@ def run_pipeline(csv, image, location):
         stages = ", ".join(mocked_stages)
         report = f"> 예시 데이터가 적용된 단계 · {stages}\n\n{report}"
 
-    # Gradio에서 리포트와 처리 상태를 각각 표시할 수 있게 반환합니다.
-    return report, "\n".join(statuses)
+    # 팀 UI의 각 카드에도 같은 분석 결과를 전달합니다.
+    return {
+        "report": report,
+        "status": "\n".join(statuses),
+        "pattern": pattern,
+        "skin": skin,
+        "weather": weather,
+        "ingredients": ingredients,
+        "routine": routine,
+        "mocked_stages": mocked_stages,
+    }
+
+
+def run_pipeline(csv, image, location):
+    # 기존 호출자가 사용하는 두 항목 반환 형식을 유지합니다.
+    result = run_pipeline_details(csv, image, location)
+    return result["report"], result["status"]
