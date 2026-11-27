@@ -239,3 +239,5 @@ data/woman.jpg
 data/chroma_ingredients/
 data/ingredients.json
 data/products.json
+# Gradio 실행 관련 파일 제외
+.gradio/
