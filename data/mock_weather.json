@@ -1,0 +1,8 @@
+{
+    "location": "서울 강남",
+    "temperature": 3.1,
+    "humidity": 28,
+    "uv_index": 7.0,
+    "pm10": 90,
+    "pm2_5": 40
+}

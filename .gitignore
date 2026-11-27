@@ -1,4 +1,4 @@
-# Byte-compiled / optimized / DLL files
+﻿# Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
 *$py.class
@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# API 키 보호
+.env
+
+# 가상환경 제외
+.venv/
+
+# 파이썬 캐시 파일 제외
+__pycache__/
+
+# 개인 테스트 사진 제외
+data/woman.jpg

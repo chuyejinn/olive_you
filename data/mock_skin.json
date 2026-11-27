@@ -1,0 +1,18 @@
+{
+    "scores": {
+        "redness": 0.62,
+        "oiliness": 0.40,
+        "texture": 0.35,
+        "pores": 0.50,
+        "blemishes": 0.30,
+        "hydration": 0.35,
+        "pigment": 0.20
+    },
+    "regions": {
+        "forehead": {},
+        "nose": {},
+        "cheeks": {},
+        "chin": {}
+    },
+    "symptoms": ["붉은기", "건조함"]
+}
