@@ -1,0 +1,71 @@
+{
+  "recommend": [
+    {
+      "name": "병풀추출물",
+      "reason": "오늘 피부 상태(볼 붉은기, 트러블)",
+      "evidence": "성분명: 병풀추출물 (Centella Asiatica Extract)\n효과 분류: 진정\n진정 설명: 자극받은 피부를 진정시키는 성분. 붉은기, 홍조, 화끈거림, 예민함, 트러블 후 자극에 많이 쓰인다.\n화장품 내 기능: cleansing, skin conditioning, smoothing, soothing, tonic\n식약처 정의: 이 원료는 병풀 (Centella asiatica)의 전초에서 추출한 것이다.\n영문 표기(별칭 포함): Centella Asiatica Extract",
+      "source": "식약처 화장품 원료성분정보, KBeauty Verified™",
+      "source_url": "https://kbeautyverified.com/ingredients/centella-asiatica-extract",
+      "oliveyoung_url": "https://www.oliveyoung.co.kr/store/search/getSearchMain.do?query=%EC%8B%9C%EC%B9%B4"
+    },
+    {
+      "name": "하이알루로닉애씨드",
+      "reason": "오늘 피부 상태(건조함) + 건조한 날씨에 피부가 나빠지는 개인 패턴",
+      "evidence": "성분명: 하이알루로닉애씨드 (Hyaluronic Acid)\n효과 분류: 보습\n보습 설명: 피부에 수분을 공급하고 붙잡아 주는 성분. 건조함, 당김, 각질 들뜸, 속건조, 겨울철 건조한 날씨에 많이 쓰인다.\n화장품 내 기능: antistatic, humectant, moisturising, skin conditioning\n식약처 정의: 이 원료는 N-아세틸-D-글루코사민과 글루쿠로닉애씨드의 결합으로 얻은 천연의 뮤코폴리사카라이드이다.\n영문 표기(별칭 포함): Hyaluronic Acid",
+      "source": "식약처 화장품 원료성분정보, KBeauty Verified™",
+      "source_url": "https://kbeautyverified.com/ingredients/hyaluronic-acid",
+      "oliveyoung_url": "https://www.oliveyoung.co.kr/store/search/getSearchMain.do?query=%ED%9E%88%EC%95%8C%EB%A3%A8%EB%A1%A0%EC%82%B0"
+    },
+    {
+      "name": "세라마이드엔피",
+      "reason": "오늘 피부 상태(건조함) + 건조한 날씨에 피부가 나빠지는 개인 패턴",
+      "evidence": "성분명: 세라마이드엔피 (Ceramide NP)\n효과 분류: 장벽, 보습\n장벽 설명: 피부 장벽을 채워 수분 손실을 줄이는 성분. 건조하고 예민한 피부, 장벽 손상, 당김에 많이 쓰인다.\n보습 설명: 피부에 수분을 공급하고 붙잡아 주는 성분. 건조함, 당김, 각질 들뜸, 속건조, 겨울철 건조한 날씨에 많이 쓰인다.\n화장품 내 기능: hair conditioning, skin conditioning - miscellaneous\n식약처 정의: 이 원료는 D-에리스로구조를 갖는 피토스핑고신에 포화 또는 불포화지방산이 결합된 합성N-아실화스핑고리피드이다.\n영문 표기(별칭 포함): Ceramide NP",
+      "source": "식약처 화장품 원료성분정보, KBeauty Verified™",
+      "source_url": "https://kbeautyverified.com/ingredients/ceramide-np",
+      "oliveyoung_url": "https://www.oliveyoung.co.kr/store/search/getSearchMain.do?query=%EC%84%B8%EB%9D%BC%EB%A7%88%EC%9D%B4%EB%93%9C"
+    },
+    {
+      "name": "나이아신아마이드",
+      "reason": "오늘 피부 상태(트러블)",
+      "evidence": "성분명: 나이아신아마이드 (Niacinamide)\n효과 분류: 미백, 피지·트러블\n미백 설명: 피부 톤과 색소 관리에 쓰이는 성분. 잡티, 기미, 색소침착, 칙칙함, 자외선 노출 후 관리에 쓰인다.\n피지·트러블 설명: 피지와 트러블 관리에 쓰이는 성분. 유분 과다, 번들거림, 여드름, 뾰루지, 모공 막힘, 미세먼지 많은 날 트러블에 쓰인다.\n화장품 내 기능: smoothing\n한국 기능성 원료 용도: skin brightening\n식약처 정의: 이 원료는 다음의 구조를 갖는 헤테로고리 방향족 아마이드이다.\n영문 표기(별칭 포함): Niacinamide",
+      "source": "식약처 화장품 원료성분정보, KBeauty Verified™",
+      "source_url": "https://kbeautyverified.com/ingredients/niacinamide",
+      "oliveyoung_url": "https://www.oliveyoung.co.kr/store/search/getSearchMain.do?query=%EB%82%98%EC%9D%B4%EC%95%84%EC%8B%A0%EC%95%84%EB%A7%88%EC%9D%B4%EB%93%9C"
+    }
+  ],
+  "avoid": [
+    {
+      "name": "리모넨",
+      "inci": "Limonene",
+      "reason": "의심 제품 코스알엑스 살리실산 데일리 젠틀 클렌저, 구달 청귤 비타C 잡티케어 선세럼에 공통으로 포함. 향료 알레르기 유발 성분으로 표시 대상",
+      "common": true,
+      "source": "KBeauty Verified™",
+      "source_url": "https://kbeautyverified.com/products/cosrx-salicylic-acid-daily-gentle-cleanser"
+    },
+    {
+      "name": "시트랄",
+      "inci": "Citral",
+      "reason": "의심 제품 코스알엑스 살리실산 데일리 젠틀 클렌저에 포함. 향료 알레르기 유발 성분으로 표시 대상",
+      "common": false,
+      "source": "KBeauty Verified™",
+      "source_url": "https://kbeautyverified.com/products/cosrx-salicylic-acid-daily-gentle-cleanser"
+    },
+    {
+      "name": "알코올",
+      "inci": "Alcohol",
+      "reason": "의심 제품 구달 청귤 비타C 잡티케어 선세럼에 포함. 알코올 계열로 건조함이나 자극을 줄 수 있음",
+      "common": false,
+      "source": "KBeauty Verified™",
+      "source_url": "https://kbeautyverified.com/products/goodal-green-tangerine-vita-c-dark-spot-care-sun-serum"
+    },
+    {
+      "name": "리날룰",
+      "inci": "Linalool",
+      "reason": "의심 제품 구달 청귤 비타C 잡티케어 선세럼에 포함. 향료 알레르기 유발 성분으로 표시 대상",
+      "common": false,
+      "source": "KBeauty Verified™",
+      "source_url": "https://kbeautyverified.com/products/goodal-green-tangerine-vita-c-dark-spot-care-sun-serum"
+    }
+  ],
+  "attribution": "성분 규제 정보 출처: KBeauty Verified™ (https://kbeautyverified.com) — 공식 기록 기반이며 안전성 등급이나 의학적 조언이 아님"
+}
