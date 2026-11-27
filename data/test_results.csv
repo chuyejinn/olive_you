@@ -1,0 +1,6 @@
+﻿scenario_id,scenario_name,expected_products,predicted_products,expected_weather,predicted_weather,product_match,weather_match,format_match,evidence_match,result
+S1,제품 트러블형,넘버즈인 3번 각질 토너패드,넘버즈인 3번 각질 토너패드,,,True,True,True,True,PASS
+S2,건조 민감형,,,low_humidity,low_humidity,True,True,True,True,PASS
+S3,자외선 민감형,,,high_uv,high_uv,True,True,True,True,PASS
+S4,미세먼지 민감형,,,high_pm,high_pm,True,True,True,True,PASS
+S5,성분 공통형,코스알엑스 살리실산 데일리 젠틀 클렌저 | 구달 청귤 비타C 잡티케어 선세럼,구달 청귤 비타C 잡티케어 선세럼 | 코스알엑스 살리실산 데일리 젠틀 클렌저,,,True,True,True,True,PASS
