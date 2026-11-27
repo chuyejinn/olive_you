@@ -1,0 +1,8 @@
+{
+    "bad_days": ["2026-11-20", "2026-11-23"],
+    "suspect_products": [],
+    "sensitive_weather": ["low_humidity"],
+    "evidence": [
+        "습도 35% 미만인 날의 다음 날 붉은기가 상승하고 수분 점수가 하락함 (가상 예시)"
+    ]
+}
