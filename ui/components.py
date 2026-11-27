@@ -88,7 +88,7 @@ def icon(name, size=22):
 # ========================================
 # 1. 상단 헤더
 # ========================================
-def render_header():
+def render_header(preview=True):
 
     logo_base64 = load_logo_base64()
 
@@ -107,6 +107,7 @@ def render_header():
         <div class="brand-logo-text">olive you.</div>
         """
 
+    preview_badge = '<div class="preview-label">PREVIEW</div>' if preview else ""
     return f"""
     <header class="app-header">
 
@@ -114,7 +115,7 @@ def render_header():
             {logo_html}
         </div>
 
-        <div class="preview-label">PREVIEW</div>
+        {preview_badge}
 
     </header>
     """
@@ -173,7 +174,7 @@ def render_greeting():
 # ========================================
 # 3. 오늘의 피부 환경
 # ========================================
-def render_weather(weather):
+def render_weather(weather, source_label="날씨 목업 데이터"):
 
     temperature = weather["temperature"]
     humidity = weather["humidity"]
@@ -290,7 +291,7 @@ def render_weather(weather):
         </div>
 
         <p class="muted">
-            미세먼지 단위: ㎍/㎥ · 날씨 목업 데이터
+            미세먼지 단위: ㎍/㎥ · {escape(source_label)}
         </p>
 
     </section>
@@ -300,22 +301,17 @@ def render_weather(weather):
 # ========================================
 # 4. 최근 7일 기록
 # ========================================
-def render_week(pattern):
+def render_week(pattern, dates=None):
 
     # 디자인용 예시 날짜
-    dates = [
-        "2026-11-20",
-        "2026-11-21",
-        "2026-11-22",
-        "2026-11-23",
-        "2026-11-24",
-        "2026-11-25",
-        "2026-11-26"
-    ]
+    is_example = dates is None
+    if is_example:
+        dates = [
+            "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23",
+            "2026-11-24", "2026-11-25", "2026-11-26",
+        ]
 
-    weekdays = [
-        "금", "토", "일", "월", "화", "수", "목"
-    ]
+    weekdays = ["월화수목금토일"[datetime.fromisoformat(date).weekday()] for date in dates]
 
     bad_days = pattern.get("bad_days", [])
 
@@ -346,7 +342,7 @@ def render_week(pattern):
 
             <h2>최근 7일 피부 기록</h2>
 
-            <span>7/7 · 예시 기록</span>
+            <span>{len(dates)}/7 · {"예시 기록" if is_example else "CSV 기록"}</span>
 
         </div>
 

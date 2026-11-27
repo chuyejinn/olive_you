@@ -1,138 +1,149 @@
 from pathlib import Path
 
 import gradio as gr
-import pandas as pd
-from matplotlib.figure import Figure
 
-from pipeline import run_pipeline
-
-
-DATA_DIR = Path(__file__).resolve().parent / "data"
-APP_CSS = """
-#olive-page {max-width: 1180px; margin: 0 auto; padding: 1rem 0.75rem 2rem;}
-#olive-header {border-left: 5px solid #627537; padding: 0.35rem 1rem; margin-bottom: 0.7rem;}
-#olive-header h1 {margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -0.045em;}
-#olive-inputs, #olive-report {border: 1px solid var(--border-color-primary); border-radius: 16px; padding: 1rem;}
-#olive-status {padding: 0.25rem 0.6rem;}
-#olive-generate {background: #45592a; color: #fff; border-color: #45592a; font-weight: 650;}
-#olive-generate:hover {background: #35451f;}
-"""
-
-# 팀 저장소에 있는 시나리오 CSV를 드롭다운에 표시합니다.
-SCENARIOS = {
-    csv_path.stem: csv_path
-    for csv_path in sorted(DATA_DIR.glob("scenario_*.csv"))
-}
-
-# CSV의 컬럼 이름과 그래프 범례에 보여줄 이름을 연결합니다.
-SKIN_LABELS = {
-    "redness": "Redness",
-    "oiliness": "Oiliness",
-    "texture": "Texture",
-    "pores": "Pores",
-    "blemishes": "Blemishes",
-    "hydration": "Hydration",
-    "pigment": "Pigment",
-}
+from photo_demo import load_s6_photo_history, s6_csv_path
+from pipeline import run_pipeline_details
+from ui.components import (
+    render_causes, render_greeting, render_header, render_pattern, render_routine,
+    render_skin, render_weather, render_week,
+)
+from ui.live import make_skin_chart, read_records, render_live_ingredients, render_product_cards
 
 
-def make_skin_chart(csv_path):
-    # CSV를 읽고 그래프에 필요한 날짜와 피부 지표가 있는지 확인합니다.
-    records = pd.read_csv(csv_path, encoding="utf-8-sig")
-    required_columns = {"date", *SKIN_LABELS}
-    missing = required_columns - set(records.columns)
-    if missing:
-        missing_text = ", ".join(sorted(missing))
-        raise ValueError(f"CSV에 필요한 컬럼이 없어요. 누락 항목은 {missing_text}입니다.")
+PROJECT_DIR = Path(__file__).resolve().parent
+SCENARIOS = {path.stem: path for path in sorted((PROJECT_DIR / "data").glob("scenario_*.csv"))}
+S6_CSV = s6_csv_path(PROJECT_DIR)
+if S6_CSV is not None:
+    SCENARIOS["scenario_S6"] = S6_CSV
 
-    # 날짜 순서로 정렬하고, 7일치 점수가 0~1 사이인지 확인합니다.
-    records["date"] = pd.to_datetime(records["date"], errors="coerce")
-    if len(records) != 7 or records["date"].isna().any():
-        raise ValueError("유효한 날짜가 있는 7일치 기록을 넣어 주세요.")
-    if records["date"].dt.normalize().duplicated().any():
-        raise ValueError("하루에 한 줄씩 기록해 주세요. 중복된 날짜가 있어요.")
+PAGES = ("home", "report", "history", "cosmetics")
+CSS = (PROJECT_DIR / "ui" / "style.css").read_text(encoding="utf-8")
+THEME = gr.themes.Soft(primary_hue="teal", neutral_hue="gray").set(
+    body_background_fill="#E9F1EF", body_background_fill_dark="#E9F1EF",
+    body_text_color="#111111", body_text_color_dark="#111111",
+    block_background_fill="#FFFFFF", block_background_fill_dark="#FFFFFF",
+    block_border_color="#DDE9E5", block_border_color_dark="#DDE9E5",
+    input_background_fill="#F8FCFB", input_background_fill_dark="#F8FCFB",
+    button_primary_background_fill="#C8FF3D", button_primary_background_fill_dark="#C8FF3D",
+    button_primary_text_color="#111111", button_primary_text_color_dark="#111111",
+)
 
-    records = records.sort_values("date")
-    scores = records[list(SKIN_LABELS)].apply(pd.to_numeric, errors="coerce")
-    if not (scores.ge(0) & scores.le(1)).all().all():
-        raise ValueError("피부 지표 7개는 모두 0~1 사이 숫자여야 해요.")
 
-    # 각 지표의 7일 변화를 선 그래프로 그립니다.
-    figure = Figure(figsize=(10, 4), layout="constrained")
-    axes = figure.subplots()
-    dates = records["date"].dt.strftime("%m-%d")
-
-    colors = ("#a9425d", "#a36823", "#53792e", "#417282", "#6c54a0", "#167a6d", "#58564e")
-    for (column, label), color in zip(SKIN_LABELS.items(), colors):
-        axes.plot(dates, scores[column], color=color, marker="o", linewidth=1.8, label=label)
-
-    axes.set(xlabel="Date", ylabel="Skin score", ylim=(0, 1))
-    axes.grid(axis="y", alpha=0.25)
-    axes.legend(ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.20))
-    return figure
+def show_page(target):
+    # 팀 디자인의 하단 메뉴와 네 페이지를 함께 전환합니다.
+    pages = [gr.update(visible=(page == target)) for page in PAGES]
+    buttons = [
+        gr.update(elem_classes=["nav-button", "active"] if page == target else ["nav-button"])
+        for page in PAGES
+    ]
+    return (*pages, *buttons)
 
 
 def create_report(scenario, uploaded_csv, image_path, location):
-    # 직접 올린 CSV가 있으면 그 파일을 사용합니다.
+    # CSV를 직접 올리면 그 파일을 사용하고, 그 외에는 내장 시나리오를 읽습니다.
     csv_path = Path(uploaded_csv) if uploaded_csv else SCENARIOS.get(scenario)
     location = (location or "").strip()
-
     if csv_path is None or not image_path or not location:
-        raise gr.Error("시나리오 또는 CSV, 얼굴 사진, 위치를 모두 입력해 주세요.")
-
-    # CSV에 문제가 있으면 API를 호출하기 전에 화면에 안내합니다.
+        raise gr.Error("시나리오 또는 CSV, 오늘 얼굴 사진, 현재 지역을 입력해 주세요.")
     try:
-        chart = make_skin_chart(csv_path)
-    except (OSError, ValueError) as error:
-        raise gr.Error(f"CSV를 확인해 주세요. {error}") from error
+        records = read_records(csv_path)
+    except (OSError, ValueError, AttributeError) as error:
+        raise gr.Error(f"7일 CSV를 확인해 주세요. {error}") from error
 
-    # 앞에서 검증한 통합 함수를 호출하고, 그 결과를 화면에 전달합니다.
-    report, status = run_pipeline(str(csv_path), image_path, location)
-    return status, report, chart
+    # 리포트와 디자인 카드가 동일한 분석 결과를 사용하도록 한 번만 실행합니다.
+    result = run_pipeline_details(str(csv_path), image_path, location)
+    dates = records["date"].dt.strftime("%Y-%m-%d").tolist()
+    week = render_week(result["pattern"], dates)
+    ingredients = render_live_ingredients(result["ingredients"])
+    product_history, cosmetics = render_product_cards(records)
+    weather_label = "예시 날씨" if "날씨 조회" in result["mocked_stages"] else "조회한 날씨"
+    weather = render_weather(result["weather"], source_label=weather_label)
 
-
-with gr.Blocks(title="올리브 YOU") as demo:
-    with gr.Column(elem_id="olive-page"):
-        gr.Markdown(
-            "# 올리브 YOU\n7일 기록과 오늘 사진으로 내 피부 루틴을 확인하세요.",
-            elem_id="olive-header",
-        )
-        with gr.Row():
-            with gr.Column(scale=4, min_width=280, elem_id="olive-inputs"):
-                scenario_input = gr.Dropdown(
-                    choices=list(SCENARIOS),
-                    value=next(iter(SCENARIOS), None),
-                    label="시연용 시나리오",
-                )
-                csv_input = gr.File(
-                    label="직접 올릴 7일 로그 CSV",
-                    file_types=[".csv"],
-                    type="filepath",
-                )
-                image_input = gr.Image(
-                    label="오늘 얼굴 사진",
-                    sources=["upload"],
-                    type="filepath",
-                    height=240,
-                )
-                location_input = gr.Textbox(label="오늘 위치", placeholder="서울 강남")
-                report_button = gr.Button(
-                    "오늘의 리포트 만들기", variant="primary", elem_id="olive-generate"
-                )
-
-            with gr.Column(scale=7, min_width=340, elem_id="olive-report"):
-                status_output = gr.Markdown(elem_id="olive-status")
-                report_output = gr.Markdown("사진과 위치를 입력하면 이곳에 리포트가 나와요.")
-                chart_output = gr.Plot(label="7일 피부 지표 변화")
-
-    # 함수의 반환 순서와 화면의 출력 순서를 맞춥니다.
-    report_button.click(
-        fn=create_report,
-        inputs=[scenario_input, csv_input, image_input, location_input],
-        outputs=[status_output, report_output, chart_output],
+    is_s6 = scenario == "scenario_S6" and not uploaded_csv
+    photos, photo_summary = load_s6_photo_history(PROJECT_DIR) if is_s6 else ([], "")
+    return (
+        *show_page("report"), weather, week, result["status"],
+        render_skin(result["skin"]), render_pattern(result["pattern"]),
+        render_routine(result["routine"]), ingredients, result["report"],
+        week, make_skin_chart(records), render_causes(result["pattern"]), product_history,
+        gr.update(value=photo_summary, visible=is_s6), gr.update(value=photos, visible=bool(photos)),
+        cosmetics, ingredients,
     )
 
 
+def empty_card(message):
+    # 분석 전에는 해당 UI 영역에 다음 행동을 안내합니다.
+    return f'<section class="olive-card"><p class="muted">{message}</p></section>'
+
+
+with gr.Blocks(title="OLIVE YOU", fill_width=True) as demo:
+    gr.HTML(render_header(preview=False))
+
+    with gr.Column(elem_classes=["page-content"]) as home_page:
+        gr.HTML(render_greeting())
+        home_weather = gr.HTML(empty_card("리포트를 생성하면 오늘의 피부 환경이 표시돼요."))
+        with gr.Column(elem_classes=["input-card"]):
+            gr.HTML('<div class="card-heading"><h2>오늘 얼굴 사진</h2></div><p class="muted">밝은 곳에서 정면으로 촬영해 주세요.</p>')
+            image_input = gr.Image(label="사진 찍기 또는 업로드", sources=["upload", "webcam"], type="filepath", height=220)
+            location_input = gr.Textbox(label="현재 지역", value="서울 강남", placeholder="지역을 입력해 주세요")
+            scenario_input = gr.Dropdown(
+                choices=[("S6 · 사진 기록" if name == "scenario_S6" else name.replace("scenario_", "시나리오 "), name) for name in SCENARIOS],
+                value=next(iter(SCENARIOS), None), label="시연용 시나리오",
+            )
+            csv_input = gr.File(label="직접 올릴 7일 기록 CSV", file_types=[".csv"], type="filepath")
+        home_week = gr.HTML()
+        report_button = gr.Button("오늘 리포트 받기 →", elem_classes=["primary-button"])
+
+    with gr.Column(visible=False, elem_classes=["page-content"]) as report_page:
+        gr.HTML('<h1 class="page-heading">오늘의 뷰티 리포트</h1>')
+        report_status = gr.Markdown("홈에서 리포트를 생성해 주세요.", elem_classes=["status-text"])
+        skin_card = gr.HTML()
+        pattern_card = gr.HTML()
+        routine_card = gr.HTML()
+        report_ingredients = gr.HTML()
+        with gr.Column(elem_classes=["olive-card"]):
+            report_output = gr.Markdown()
+
+    with gr.Column(visible=False, elem_classes=["page-content"]) as history_page:
+        gr.HTML('<h1 class="page-heading">7일 기록</h1>')
+        history_week = gr.HTML(empty_card("홈에서 7일 기록을 선택하고 리포트를 생성해 주세요."))
+        with gr.Column(elem_classes=["olive-card", "history-chart"]):
+            chart_output = gr.Plot(label="7일 피부 지표 변화")
+        photos_note = gr.Markdown(visible=False)
+        photo_gallery = gr.Gallery(label="날짜별 정면·근접 사진", columns=3, visible=False)
+        causes_card = gr.HTML()
+        product_history_card = gr.HTML()
+
+    with gr.Column(visible=False, elem_classes=["page-content"]) as cosmetics_page:
+        gr.HTML('<h1 class="page-heading">내 화장대</h1>')
+        cosmetics_card = gr.HTML(empty_card("리포트를 생성하면 7일 기록에 나온 제품이 표시돼요."))
+        cosmetics_ingredients = gr.HTML()
+
+    with gr.Row(elem_id="bottom-navigation"):
+        nav_buttons = [
+            gr.Button(label, elem_classes=["nav-button", "active"] if index == 0 else ["nav-button"])
+            for index, label in enumerate(("⌂ 홈", "▤ 리포트", "▥ 7일 기록", "◇ 내 화장대"))
+        ]
+
+    navigation_outputs = [home_page, report_page, history_page, cosmetics_page, *nav_buttons]
+    scroll_top = "() => { window.scrollTo(0, 0); }"
+    for target, button in zip(PAGES, nav_buttons):
+        button.click(fn=lambda page=target: show_page(page), outputs=navigation_outputs, api_visibility="private").then(fn=None, js=scroll_top)
+
+    # 반환 순서는 위에서 선언한 디자인 카드와 일치해야 합니다.
+    report_button.click(
+        fn=create_report,
+        inputs=[scenario_input, csv_input, image_input, location_input],
+        outputs=[
+            *navigation_outputs, home_weather, home_week, report_status, skin_card, pattern_card,
+            routine_card, report_ingredients, report_output, history_week, chart_output, causes_card,
+            product_history_card, photos_note, photo_gallery, cosmetics_card, cosmetics_ingredients,
+        ],
+        api_visibility="private",
+    ).then(fn=None, js=scroll_top)
+
+
 if __name__ == "__main__":
-    # Gradio를 내 컴퓨터에서 실행합니다.
-    demo.launch(share=False, theme=gr.themes.Soft(primary_hue="lime"), css=APP_CSS)
+    # 오늘 얼굴 사진은 로컬 앱에서 처리합니다.
+    demo.launch(css=CSS, theme=THEME, server_name="127.0.0.1", share=False)
