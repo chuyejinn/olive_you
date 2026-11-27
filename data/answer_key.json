@@ -1,0 +1,28 @@
+{
+    "S1": {
+        "suspect_products": [
+            "넘버즈인 3번 각질 토너패드"
+        ],
+        "sensitive_weather": []
+    },
+    "S2": {
+        "suspect_products": [],
+        "sensitive_weather": ["low_humidity"]
+    },
+    "S3": {
+        "suspect_products": [],
+        "sensitive_weather": ["high_uv"]
+    },
+    "S4": {
+        "suspect_products": [],
+        "sensitive_weather": ["high_pm"]
+    },
+    "S5": {
+        "suspect_products": [
+            "코스알엑스 살리실산 데일리 젠틀 클렌저",
+            "구달 청귤 비타C 잡티케어 선세럼"
+        ],
+        "sensitive_weather": [],
+        "suspect_ingredients": ["리모넨"]
+    }
+}
