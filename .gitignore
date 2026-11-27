@@ -233,3 +233,9 @@ __pycache__/
 
 # 개인 테스트 사진 제외
 data/woman.jpg
+
+# KBV 약관: 데이터셋 재배포 금지 → 스크립트로 각자 생성
+.DS_Store
+data/chroma_ingredients/
+data/ingredients.json
+data/products.json
