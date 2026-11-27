@@ -1,57 +1,83 @@
-# olive_you
-7일간의 개인 라이프로그 및 환경 데이터 기반 AI 맞춤형 뷰티 헬스케어 서비스
-## 피부 분석 및 맞춤형 루틴 모듈
+# 올리브 YOU
 
-### 구현 기능
+시나리오 CSV의 7일 피부 기록과 오늘 얼굴 사진·날씨를 바탕으로 아침·낮·저녁 루틴과 추천·주의 성분을 보여주는 Gradio 앱입니다. 팀 함수가 패턴·피부·날씨·루틴·성분을 결정하고, OpenAI는 리포트의 설명을 작성합니다. 성분별 이유, KBeauty Verified™ 출처 및 올리브영 검색 링크는 팀 함수가 반환한 값을 표시합니다.
 
-- skinID 기반 피부 이미지 분석
-- Open-Meteo API 기반 날씨 및 대기질 조회
-- OpenAI Tool Calling 기반 지역 좌표 추출
-- 피부 상태, 날씨, 개인 패턴 기반 맞춤형 루틴 생성
+## 실행 환경
 
-### 실행 환경
+Windows와 Python 3.11을 기준으로 합니다. `olive_you`와 [skinID](https://github.com/kendimce/skinID)는 별도 폴더에 둡니다. 각 폴더에서 PowerShell 터미널을 여세요.
 
-- Python 3.11.9
-- requests
-- openai
-- python-dotenv
+### 1. skinID 서버
 
-### 라이브러리 설치
+`skinID` 폴더에서 처음 한 번 설치합니다.
 
-`pip install -r requirements.txt`
+```powershell
+python -m venv .venv
+& .\.venv\Scripts\python.exe -m pip install -r .\requirements.txt 'mediapipe==0.10.21'
+if (-not (Test-Path .\.env)) { Copy-Item .\.env.example .\.env }
+```
 
-### API 키 설정
+같은 터미널에서 서버를 실행합니다. [상태 확인](http://127.0.0.1:8000/health)이 응답하면 터미널을 켜 둡니다.
 
-`.env.example`을 참고하여 `.env` 파일 생성 후 OPENAI_API_KEY 입력
+```powershell
+& .\.venv\Scripts\python.exe -m uvicorn src.app.main:app --host 127.0.0.1 --port 8000
+```
 
-### skinID 서버 실행
+### 2. 올리브 YOU 설치 및 설정
 
-별도의 skinID 프로젝트 설치 필요
+팀 저장소의 최상위 폴더에서 실행합니다.
 
-- MediaPipe 버전: 0.10.21
-- 실행 명령어: `python -m uvicorn src.app.main:app --reload --port 8000`
-- API 주소: http://127.0.0.1:8000/scan
+```powershell
+python -m venv .venv
+& .\.venv\Scripts\python.exe -m pip install -r .\requirements.txt
+if (-not (Test-Path .\.env)) { Copy-Item .\.env.example .\.env }
+```
 
-### 주요 함수
+`.env`의 `OPENAI_API_KEY`는 날씨 위치 처리, 성분 임베딩, 리포트 생성에 사용합니다. `DATA_GO_KR_KEY`는 식약처 원료 성분 데이터를 가져올 때 사용합니다. 키는 각자 로컬 `.env`에 저장하세요.
 
-| 함수 | 역할 |
-|---|---|
-| analyze_skin(image_path) | 피부 이미지 분석 |
-| get_weather(location_text) | 날씨 및 대기질 조회 |
-| decide_routine(skin, weather, pattern) | 맞춤형 루틴 생성 |
+### 3. 성분 데이터 준비
 
-### 테스트
+처음 설치한 PC에서 저장소 최상위 폴더를 기준으로 아래 세 줄을 순서대로 실행합니다. 이미 제품 데이터와 성분 문서가 검색되는 Chroma DB가 있으면 이 과정을 건너뜁니다. `ingredient.rag`를 다시 실행하면 기존 DB를 교체합니다.
 
-- 날씨 조건 테스트: `python skin/test_routine.py`
-- 목업 연동 테스트: `python test_integration.py`
+```powershell
+& .\.venv\Scripts\python.exe -m ingredient.build_products
+& .\.venv\Scripts\python.exe -m ingredient.build_kb
+& .\.venv\Scripts\python.exe -m ingredient.rag
+```
 
-### 테스트 결과
+생성된 `data/products.json`, `data/ingredients.json`, `data/chroma_ingredients/`와 `.env`는 로컬에서 관리합니다. 저장소의 `.gitignore`에 제외 규칙이 있습니다.
 
-- 날씨 조건별 자동 테스트 10/10 통과
-- 목업 데이터 연동 테스트 2/2 통과
+### 4. Gradio 실행 및 시연
 
-### 참고 사항
+```powershell
+& .\.venv\Scripts\python.exe .\app.py
+```
 
-- 피부 분석 점수는 의학적 진단값이 아닌 이미지 기반 추정값
-- 실제 피부 분석 시 skinID 서버 실행 필수
-- 목업 데이터를 활용한 테스트는 API 키 및 서버 없이 실행 가능
+터미널의 주소를 브라우저에서 엽니다. **시나리오 S1 또는 7일 CSV → 오늘 얼굴 사진 한 장 → 서울 강남 → 오늘의 리포트 만들기** 순서로 진행합니다. 시연용 CSV가 지난 7일 피부 점수를 제공합니다.
+
+- [S1 제품 트러블형 저장 리포트](demos/S1.md)와 [7일 그래프](data/graph_S1.png)
+- [S2 건조 민감형 저장 리포트](demos/S2.md)와 [7일 그래프](data/graph_S2.png)
+
+저장된 리포트는 가상 시나리오의 CSV와 예시 입력으로 만든 시연 자료입니다. 실제 결과에서 목업으로 대체된 단계는 처리 상태와 리포트 상단에 표시됩니다.
+
+## 검증 결과
+
+| 항목 | 결과 | 확인 범위 |
+| --- | --- | --- |
+| 7일 패턴 분석 | 5/5 | S1~S5의 제품·날씨 후보, JSON 키, 근거 확인 |
+| 루틴 규칙 | 10/10 | 환경 조합과 경계값에서 미스트·선크림 덧바르기·이중세안 결정 확인 |
+| 패턴과 루틴 연결 | 2/2 | S2 분석을 사용해 예상 루틴 일치와 개인 패턴 반영 확인 |
+| 성분 추천 | 공통 계약 통과 | 기존 사진·목업 패턴으로 반환 키, 추천 근거·출처 링크 확인 |
+| 기존 브라우저 통합 시연 | 30초 이내 | 사용자 PC의 S1 측정. 사진 업로드부터 리포트까지이며 정확한 초 값은 기록하지 않음 |
+| skinID 중지 시 대체 | 리포트·그래프 표시 | 사용자 PC 기존 버전에서 확인. 통합본에서는 목업 표기도 오프라인으로 확인 |
+| 대표 PC 최종 시연 | 확인 필요 | 이 버전 적용 후 S1 실행과 30초 기준 재확인 |
+
+프로젝트 폴더에서 아래 명령으로 팀 테스트를 실행할 수 있습니다. 성분 테스트는 `.env`와 로컬 성분 DB가 준비된 경우 실행하세요.
+
+```powershell
+& .\.venv\Scripts\python.exe .\pattern\test_pattern.py
+& .\.venv\Scripts\python.exe .\skin\test_routine.py
+& .\.venv\Scripts\python.exe .\test_integration.py
+& .\.venv\Scripts\python.exe -m ingredient.test_recommend
+```
+
+피부 지표는 이미지에서 추정한 값이며, 의심 제품은 7일 기록에서 관찰된 원인 후보입니다.
