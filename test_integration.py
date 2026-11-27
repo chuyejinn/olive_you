@@ -1,5 +1,6 @@
 
 import json
+from pattern.analyze_pattern import analyze_pattern
 from skin.routine import decide_routine
 
 
@@ -16,8 +17,8 @@ skin = load_json("data/mock_skin.json")
 # 날씨 조회 목업 데이터 불러오기
 weather = load_json("data/mock_weather.json")
 
-# 아영님의 개인 패턴 목업 데이터 불러오기
-pattern = load_json("data/mock_pattern.json")
+# 예상 루틴은 건조 민감형입니다. 같은 조건을 갖는 S2를 분석해 전달합니다.
+pattern = analyze_pattern("data/scenario_S2.csv")
 
 # 예상 루틴 결과 불러오기
 expected = load_json("data/mock_routine.json")
@@ -50,3 +51,6 @@ if personal_pattern:
     print("[PASS] 개인 패턴 정상 반영")
 else:
     print("[FAIL] 개인 패턴 미반영")
+
+if routine != expected or not personal_pattern:
+    raise SystemExit(1)
