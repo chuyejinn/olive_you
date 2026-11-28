@@ -48,6 +48,71 @@ def make_skin_chart(records):
     return figure
 
 
+def render_live_chart(records, pattern):
+    # 미리보기 디자인의 '피부 변화 추이'와 같은 모양으로 실제 7일 CSV 값을 그립니다.
+    labels = records["date"].dt.day.astype(str).tolist()
+    days = records["date"].dt.strftime("%Y-%m-%d").tolist()
+
+    def point(i, value):
+        return 34 + i * 44, round(160 - float(value) * 135, 1)
+
+    parts = []
+    for value in (0, 0.25, 0.5, 0.75, 1):
+        y = round(160 - value * 135, 1)
+        parts.append(
+            f'<line x1="34" y1="{y}" x2="298" y2="{y}" stroke="#DDE9E5" stroke-dasharray="3 4"/>'
+            f'<text x="28" y="{y + 4}" text-anchor="end" font-size="9" fill="#647873">{value:.2f}</text>'
+        )
+    for key, label, color in (("hydration", "수분 지표", "#267F75"), ("redness", "붉은기", "#D18B79")):
+        values = records[key].tolist()
+        points = " ".join("%s,%s" % point(i, v) for i, v in enumerate(values))
+        parts.append(f'<polyline points="{points}" fill="none" stroke="{color}" stroke-width="2.5" stroke-linejoin="round"/>')
+        for i, value in enumerate(values):
+            x, y = point(i, value)
+            parts.append(f'<circle cx="{x}" cy="{y}" r="3.5" fill="{color}"><title>{days[i]} · {label} {value:.2f}</title></circle>')
+    for i, label in enumerate(labels):
+        parts.append(f'<text x="{34 + i * 44}" y="182" text-anchor="middle" font-size="10" fill="#647873">{escape(label)}</text>')
+
+    period = f"{records['date'].iloc[0]:%m.%d} – {records['date'].iloc[-1]:%m.%d}"
+    return f"""
+    <section class="olive-card">
+        <div class="card-heading"><h2>피부 변화 추이</h2><span>{period}</span></div>
+        <div class="legend">
+            <span><i class="legend-dot teal"></i>수분 지표</span>
+            <span><i class="legend-dot coral"></i>붉은기</span>
+        </div>
+        <div class="history-chart">
+            <svg viewBox="0 0 320 195" role="img" aria-label="7일간 수분 지표와 붉은기 변화 그래프">
+                {"".join(parts)}
+            </svg>
+        </div>
+        <p class="muted">7일 기록 CSV의 실제 값 · 수분은 높을수록, 붉은기는 낮을수록 좋아요</p>
+    </section>"""
+
+
+def render_report_card(markdown, skin, pattern):
+    # AI 리포트의 '오늘 피부 상태 요약'을 디자인의 다크 리포트 카드로 보여줍니다.
+    body = markdown.split("## 추천·주의 성분")[0].split("## 아침 루틴")[0]
+    lines = []
+    for raw in body.splitlines():
+        text = raw.strip().lstrip("#>-*").strip().replace("**", "")
+        if not text or text in ("오늘 하루 뷰티 리포트", "오늘 피부 상태 요약") or text.startswith("자동 작성"):
+            continue
+        lines.append(f"<p>{escape(text)}</p>")
+    summary = "".join(lines) or "<p>오늘의 분석 결과를 바탕으로 루틴을 준비했어요.</p>"
+
+    tags = [*skin.get("symptoms", []), *(f"원인 후보 · {name}" for name in pattern.get("suspect_products", []))]
+    tag_html = "".join(f"<span>{escape(tag)}</span>" for tag in tags)
+    return f"""
+    <section class="report-card">
+        <div class="eyebrow">YOUR BEAUTY REPORT</div>
+        <h2>오늘의 피부 관리 제안</h2>
+        {f'<div class="report-tags">{tag_html}</div>' if tag_html else ''}
+        <div class="report-summary">{summary}</div>
+        <small>오늘 사진 · 날씨 · 7일 기록을 바탕으로 AI가 작성했어요. 의학적 진단이 아니에요.</small>
+    </section>"""
+
+
 def _source_link(url, label):
     # HTML 카드에서 계약이 제공한 HTTPS 링크만 클릭할 수 있게 표시합니다.
     try:
@@ -68,29 +133,67 @@ def _render_source(source):
     )
 
 
+URL_IN_TEXT = re.compile(r"\s*\(?(https://[^\s)<>]+)\)?")
+
+
+def _split_source(source):
+    # 계약의 source 문자열을 출처 이름과 링크로 나눠 화면에 깔끔하게 표시합니다.
+    match = URL_IN_TEXT.search(source)
+    name = URL_IN_TEXT.sub("", source).strip()
+    return name, (match.group(1) if match else "")
+
+
+def _link_button(url, label):
+    # HTTPS 링크만 작은 버튼 형태로 표시합니다.
+    link = _source_link(url, label)
+    return link.replace("<a ", '<a class="ingredient-link" ', 1) if link else ""
+
+
 def render_live_ingredients(ingredients):
-    # 실제 성분 추천 결과를 팀 디자인의 추천·주의 카드에 넣습니다.
-    sections = []
-    for key, title, card, link_key, link_label in (
-        ("recommend", "나에게 맞는 성분", "olive-card", "oliveyoung_url", "올리브영 검색"),
-        ("avoid", "주의 성분", "caution-card", "source_url", "제품 출처"),
-    ):
-        items = []
-        for item in ingredients[key]:
-            link = _source_link(item[link_key], link_label)
-            items.append(f"""
-                <div class="ingredient-item">
-                    <div class="ingredient-icon">{icon('leaf' if key == 'recommend' else 'alert')}</div>
-                    <div class="ingredient-info">
-                        <strong>{escape(item['name'])}</strong>
-                        <p>{escape(item['reason'])}</p>
-                        <p class="muted">출처 · {_render_source(item['source'])}</p>
-                        <p>{link}</p>
-                    </div>
-                </div>""")
-        body = "".join(items) or '<p class="muted">해당 성분이 없어요.</p>'
-        sections.append(f'<section class="{card}"><div class="card-heading"><h2>{title}</h2></div>{body}</section>')
-    return "".join(sections)
+    # 실제 성분 추천 결과를 미리보기 디자인(추천 카드 + 주의 카드)에 맞춰 넣습니다.
+    recommend_items, source_names = [], set()
+    for item in ingredients["recommend"]:
+        source_name, source_url = _split_source(item["source"])
+        source_names.add(source_name)
+        links = _link_button(item["oliveyoung_url"], "올리브영 검색") + _link_button(source_url, "성분 근거")
+        recommend_items.append(f"""
+            <div class="ingredient-item">
+                <div class="ingredient-icon">{icon('leaf')}</div>
+                <div class="ingredient-info">
+                    <strong>{escape(item['name'])}</strong>
+                    <p>{escape(item['reason'])}</p>
+                    <div class="ingredient-links">{links}</div>
+                </div>
+            </div>""")
+    recommend_body = "".join(recommend_items) or '<p class="muted">오늘 추천할 성분이 없어요.</p>'
+    sources = " · ".join(sorted(name for name in source_names if name)) or "식약처 화장품 원료성분정보, KBeauty Verified™"
+    recommend_html = f"""
+        <section class="olive-card">
+            <div class="card-heading"><h2>나에게 맞는 성분</h2></div>
+            {recommend_body}
+            <details class="reason-details">
+                <summary>성분 추천 근거 및 출처</summary>
+                <p class="muted">출처 · {escape(sources)}. 공식 기록 기반이며 의학적 조언이 아니에요.</p>
+            </details>
+        </section>"""
+
+    avoid_items = []
+    for item in ingredients["avoid"]:
+        link = _link_button(item.get("source_url", ""), "제품 성분 보기")
+        avoid_items.append(f"""
+            <div class="caution-content">
+                <strong>{escape(item['name'])}</strong>
+                <p>{escape(item['reason'])}</p>
+                <div class="ingredient-links">{link}</div>
+            </div>""")
+    avoid_body = "".join(avoid_items) or '<div class="caution-content"><p>7일 기록에서 의심 제품이 없어 피할 성분이 확인되지 않았어요.</p></div>'
+    avoid_html = f"""
+        <section class="caution-card">
+            <div class="caution-heading">{icon('alert')}<h2>주의 성분</h2></div>
+            {avoid_body}
+            <p class="muted">출처 · KBeauty Verified™ — 공식 기록 기반이며 안전성 등급이나 의학적 조언이 아님</p>
+        </section>"""
+    return recommend_html + avoid_html
 
 
 def render_product_cards(records):

@@ -1483,3 +1483,71 @@ body {
         margin-left: -35px !important;
     }
 }
+
+/* ========================================
+   실제 성분 결과 링크 · 주의 성분 목록 · 리포트 본문
+======================================== */
+
+.ingredient-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.ingredient-links a.ingredient-link {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--secondary) !important;
+    background: var(--light-mint);
+    border-radius: 999px;
+    padding: 5px 10px;
+    text-decoration: none !important;
+}
+
+.caution-content + .caution-content {
+    margin-top: 8px;
+}
+
+.caution-content strong {
+    display: block;
+    margin-bottom: 2px;
+}
+
+.report-body h1 {
+    display: none;
+}
+
+.report-body h2 {
+    font-size: 15px !important;
+    margin: 14px 0 6px !important;
+}
+
+.report-body p,
+.report-body li {
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.report-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 0 4px;
+}
+
+.report-tags span {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--lime);
+    background: rgba(200, 255, 61, 0.14);
+    border-radius: 999px;
+    padding: 5px 10px;
+}
+
+.report-summary p {
+    margin: 10px 0 !important;
+    padding-left: 12px;
+    border-left: 2px solid rgba(200, 255, 61, 0.5);
+}

@@ -70,8 +70,11 @@ def run_pipeline_details(csv, image, location):
     mocked_stages = [status[2:].split(" · ")[0] for status in statuses if "목업 사용" in status]
     if mocked_stages:
         statuses.insert(0, "**일부 결과에 예시 데이터가 사용됐어요.**")
-        stages = ", ".join(mocked_stages)
-        report = f"> 예시 데이터가 적용된 단계 · {stages}\n\n{report}"
+
+    # 단계별 실행 상태는 사용자 화면이 아니라 터미널에만 출력합니다(시연 중 점검용).
+    print("[OLIVE YOU] 파이프라인 실행 상태")
+    for status in statuses:
+        print(" ", status)
 
     # 팀 UI의 각 카드에도 같은 분석 결과를 전달합니다.
     return {

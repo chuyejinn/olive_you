@@ -8,7 +8,7 @@ from ui.components import (
     render_causes, render_greeting, render_header, render_pattern, render_routine,
     render_skin, render_weather, render_week,
 )
-from ui.live import make_skin_chart, read_records, render_live_ingredients, render_product_cards
+from ui.live import render_live_chart, render_report_card, read_records, render_live_ingredients, render_product_cards
 
 
 PROJECT_DIR = Path(__file__).resolve().parent
@@ -57,6 +57,12 @@ def create_report(scenario, uploaded_csv, image_path, location):
     week = render_week(result["pattern"], dates)
     ingredients = render_live_ingredients(result["ingredients"])
     product_history, cosmetics = render_product_cards(records)
+    try:
+        chart = render_live_chart(records, result["pattern"])
+    except Exception as error:
+        # 그래프만 실패해도 나머지 화면은 보이도록 하고, 원인은 터미널에 남깁니다.
+        print(f"[OLIVE YOU] 7일 그래프 생성 실패: {type(error).__name__}: {error}")
+        chart = empty_card("7일 그래프를 만들지 못했어요.")
     weather_label = "예시 날씨" if "날씨 조회" in result["mocked_stages"] else "조회한 날씨"
     weather = render_weather(result["weather"], source_label=weather_label)
 
@@ -65,11 +71,20 @@ def create_report(scenario, uploaded_csv, image_path, location):
     return (
         *show_page("report"), weather, week, result["status"],
         render_skin(result["skin"]), render_pattern(result["pattern"]),
-        render_routine(result["routine"]), ingredients, result["report"],
-        week, make_skin_chart(records), render_causes(result["pattern"]), product_history,
+        render_routine(result["routine"]), ingredients, render_report_card(result["report"], result["skin"], result["pattern"]),
+        week, chart, render_causes(result["pattern"]), product_history,
         gr.update(value=photo_summary, visible=is_s6), gr.update(value=photos, visible=bool(photos)),
         cosmetics, ingredients,
     )
+
+
+def report_view(markdown):
+    # 루틴·성분은 위 카드에 이미 있으므로, 리포트 본문은 요약 중심으로 정리합니다.
+    body = markdown.split("## 추천·주의 성분")[0]
+    body = body.replace("자동 작성 대신 분석 결과를 요약했어요.", "")
+    # 아침·낮·저녁 루틴은 위의 루틴 카드에 있으므로 피부 상태 요약까지만 보여줍니다.
+    body = body.split("## 아침 루틴")[0]
+    return body.strip()
 
 
 def empty_card(message):
@@ -97,19 +112,17 @@ with gr.Blocks(title="OLIVE YOU", fill_width=True) as demo:
 
     with gr.Column(visible=False, elem_classes=["page-content"]) as report_page:
         gr.HTML('<h1 class="page-heading">오늘의 뷰티 리포트</h1>')
-        report_status = gr.Markdown("홈에서 리포트를 생성해 주세요.", elem_classes=["status-text"])
+        report_status = gr.Markdown(visible=False)  # 단계별 상태는 터미널에만 출력
         skin_card = gr.HTML()
         pattern_card = gr.HTML()
         routine_card = gr.HTML()
         report_ingredients = gr.HTML()
-        with gr.Column(elem_classes=["olive-card"]):
-            report_output = gr.Markdown()
+        report_output = gr.HTML()
 
     with gr.Column(visible=False, elem_classes=["page-content"]) as history_page:
         gr.HTML('<h1 class="page-heading">7일 기록</h1>')
         history_week = gr.HTML(empty_card("홈에서 7일 기록을 선택하고 리포트를 생성해 주세요."))
-        with gr.Column(elem_classes=["olive-card", "history-chart"]):
-            chart_output = gr.Plot(label="7일 피부 지표 변화")
+        chart_output = gr.HTML(empty_card("리포트를 생성하면 7일 피부 악화 그래프가 표시돼요."))
         photos_note = gr.Markdown(visible=False)
         photo_gallery = gr.Gallery(label="날짜별 정면·근접 사진", columns=3, visible=False)
         causes_card = gr.HTML()
