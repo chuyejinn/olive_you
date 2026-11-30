@@ -156,4 +156,4 @@ with gr.Blocks(title="OLIVE YOU", fill_width=True) as demo:
 
 if __name__ == "__main__":
     # 오늘 얼굴 사진은 로컬 앱에서 처리합니다.
-    demo.launch(css=CSS, theme=THEME, server_name="127.0.0.1", share=True)
+    demo.launch(css=CSS, theme=THEME, server_name="127.0.0.1", share=False)
