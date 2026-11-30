@@ -106,7 +106,7 @@ def render_report_card(markdown, skin, pattern):
     return f"""
     <section class="report-card">
         <div class="eyebrow">YOUR BEAUTY REPORT</div>
-        <h2>오늘의 피부 관리 제안</h2>
+        <h2>오늘의 피부 리포트</h2>
         {f'<div class="report-tags">{tag_html}</div>' if tag_html else ''}
         <div class="report-summary">{summary}</div>
         <small>오늘 사진 · 날씨 · 7일 기록을 바탕으로 AI가 작성했어요. 의학적 진단이 아니에요.</small>
