@@ -1551,3 +1551,20 @@ body {
     padding-left: 12px;
     border-left: 2px solid rgba(200, 255, 61, 0.5);
 }
+
+
+/* 입력 카드: 지역·시나리오 묶음 뒤 회색 배경을 없애고 칸마다 둥근 모서리 적용 */
+.input-card .form,
+.input-card .styler {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    gap: 12px !important;
+    overflow: visible !important;
+}
+
+.input-card .form > .block,
+.input-card .styler > .block {
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+}
